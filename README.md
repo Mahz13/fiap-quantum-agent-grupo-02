@@ -835,31 +835,35 @@ As seis perguntas do teste, com o LLM real e as fontes visíveis.
 ### Resultados
 
 - Modelo de embeddings: `intfloat/multilingual-e5-small`, com os prefixos `passage: ` e `query: ` e vetores
-  normalizados. O título da seção entra no texto indexado. Os 42 trechos gerados por `kb.trechos()` são
+  normalizados. O título da seção entra no texto indexado, no formato `título. texto`. O `meta.json` guarda
+  o modelo usado, e a busca pede para reindexar se o modelo mudar. Os 42 trechos gerados por `kb.trechos()` são
   idênticos aos de `GET /api/v1/kb/chunks`.
 - LLM: `fiap-fast` pelo FIAP AI Gateway, com `temperature=0`, saída em JSON e `LLM_REASONING_EFFORT=low`.
-- `KB_LIMIAR` escolhido e por quê: **0,85**. Nas 10 perguntas de avaliação, o acerto de score mais baixo foi
-  0,851. Em 8 perguntas que a base não responde (criptomoeda, boleto parcelado, capital da França, loja física,
-  melhor notebook para jogos, vagas de estágio, receita de bolo, programa de pontos), o top-1 ficou entre 0,774
-  e 0,849. O padrão de 0,80 deixaria passar 7 das 8. A folga é pequena: veja a limitação 2.
+- `KB_LIMIAR` escolhido e por quê: **0,855**. Nas 10 perguntas de avaliação, o acerto de score mais baixo foi
+  0,859. Em 8 perguntas que a base não responde (criptomoeda, boleto parcelado, capital da França, loja física
+  em Curitiba, melhor notebook para jogos, vagas de estágio, receita de bolo, programa de pontos), o top-1
+  ficou entre 0,770 e 0,851. O limiar fica no meio dessa folga. O padrão de 0,80 deixaria passar 7 das 8.
+  A folga é pequena: veja a limitação 2.
+- Formato do texto indexado: comparamos `título` e `texto` em linhas separadas com `título. texto`. O segundo
+  levou o MRR de 0,950 para 1,000 e a folga entre acertos e perguntas sem resposta de +0,002 para +0,008.
 - Busca com número de pedido: o agente troca `ORD-AAAA-NNNNN` por "pedido" antes de buscar, porque o código
-  derrubava o score (a pergunta do chiado ia de 0,864 para 0,838).
-- Hit@3 / MRR: **10/10 = 1,00 / 0,950**
+  derrubava o score (no primeiro índice, a pergunta do chiado ia de 0,864 para 0,838).
+- Hit@3 / MRR: **10/10 = 1,00 / 1,000**
 
 Saída do `python avaliar_busca.py`:
 
 ```text
 Hit@3: 10/10 = 1.00
-MRR:    0.950
+MRR:    1.000
 
 Distribuição dos scores:
-  doc esperado (acertos)       n=10  min=0.851  mediana=0.870  max=0.908
-  top-1 errado                 n=1   min=0.852  mediana=0.852  max=0.852
-  top-1 (todas)                n=10  min=0.852  mediana=0.870  max=0.908
+  doc esperado (acertos)       n=10  min=0.859  mediana=0.873  max=0.909
+  top-1 errado                 (nenhum)
+  top-1 (todas)                n=10  min=0.859  mediana=0.873  max=0.909
 ```
 
-O único top-1 errado é o match de preço: veio `quantum_faq.md · 1.7` no lugar de `1.3`, mas o documento certo
-está no top 3.
+O documento certo ficou em 1º nas 10 perguntas. A seção errou uma vez: no match de preço veio
+`quantum_faq.md · 1.7` no lugar de `1.3`.
 
 ### Além do roteiro
 
@@ -867,7 +871,7 @@ está no top 3.
   O agente busca cada palavra do nome e ordena os produtos por quantas palavras casaram. O contrato não tem um
   intent de produto, então a resposta sai com `intent = "pedido"`, a rota dos dados da API. Se nenhum produto
   for encontrado, a pergunta segue como política ("Qual o preço do frete?").
-- **Testes.** `pytest` roda 75 testes: contrato, roteador, base, cliente da API (modo real com a rede
+- **Testes.** `pytest` roda 86 testes: contrato, roteador, base, cliente da API (modo real com a rede
   simulada), cliente do LLM e as rotas do agente. Nenhum teste chama a rede.
 
 ### Limitações
@@ -875,5 +879,5 @@ está no top 3.
 | # | Limitação observada | Camada que falhou (busca, prompt ou integração) |
 |---|---|---|
 | 1 | "Vocês têm loja física?" recebeu "Não", citando `quantum_faq.md · 1.7`, que fala de produtos usados. A base não responde a essa pergunta: o modelo tratou um trecho de assunto parecido como resposta, contra a regra 4 do prompt. | Prompt |
-| 2 | O limiar não separa bem perguntas com e sem resposta: "criptomoeda" fez 0,849 e o acerto mais fraco 0,851. Uma pergunta válida com outras palavras pode cair para atendimento humano; uma sem resposta, como "loja física", pode passar do limiar e chegar ao LLM. | Busca |
+| 2 | O limiar não separa bem perguntas com e sem resposta: "criptomoeda" fez 0,851 e o acerto mais fraco 0,859. "Vocês têm loja física?" fez 0,860, acima de um acerto, e nenhum limiar a separa: ela chega ao LLM, que precisa segurar pela regra 4. Uma pergunta válida com outras palavras também pode cair para atendimento humano. | Busca |
 | 3 | O roteador usa palavras-chave. Uma dúvida com vocabulário fora das listas vira `outros` e recebe só a mensagem de ajuda. Perguntas de produto aparecem como `pedido`, porque o contrato não tem esse intent. O modelo também oferece ações que o agente não tem, como calcular frete pelo CEP. | Integração |

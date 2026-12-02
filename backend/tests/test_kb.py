@@ -68,11 +68,20 @@ def indice(pasta, tmp_path, monkeypatch):
         kb._indice.cache_clear()
 
 
-def test_indexar_grava_meta_e_usa_prefixo_passage_com_titulo(indice):
+def test_indexar_grava_modelo_e_trechos_e_usa_titulo_ponto_texto(indice):
     kb.indexar()
-    assert [t["secao"] for t in json.loads(kb.META_PATH.read_text(encoding="utf-8"))] == ["1.1", "2.1"]
-    assert indice.textos[1].startswith("passage: Prazo para devolver")
-    assert "Linha dois." in indice.textos[1]
+    meta = json.loads(kb.META_PATH.read_text(encoding="utf-8"))
+    assert meta["modelo"] == kb.config.EMBEDDING_MODEL
+    assert [t["secao"] for t in meta["trechos"]] == ["1.1", "2.1"]
+    assert indice.textos[1] == "passage: Prazo para devolver. Linha um.\n\nLinha dois."
+
+
+def test_indice_de_outro_modelo_pede_reindexar(indice, monkeypatch):
+    kb.indexar()
+    monkeypatch.setattr(kb.config, "EMBEDDING_MODEL", "outro-modelo")
+    kb._indice.cache_clear()
+    with pytest.raises(RuntimeError, match="kb.py indexar"):
+        kb.buscar("x")
 
 
 def test_buscar_ordena_por_score_e_usa_prefixo_query(indice):

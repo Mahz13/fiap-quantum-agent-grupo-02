@@ -53,8 +53,15 @@ def _modelo():
 def _indice():
     import numpy as np
 
-    vetores = np.load(VETORES_PATH)
-    return vetores, json.loads(META_PATH.read_text(encoding="utf-8"))
+    meta = json.loads(META_PATH.read_text(encoding="utf-8"))
+    # Índice no formato antigo (só a lista) ou de outro modelo: os vetores não servem para a pergunta atual.
+    modelo = meta.get("modelo") if isinstance(meta, dict) else None
+    if modelo != config.EMBEDDING_MODEL:
+        raise RuntimeError(
+            f"Índice gerado com {modelo or 'outro formato'}, mas o modelo atual é {config.EMBEDDING_MODEL}. "
+            "Rode: python kb.py indexar"
+        )
+    return np.load(VETORES_PATH), meta["trechos"]
 
 
 def trechos(pasta: Path | str | None = None) -> list[dict]:
@@ -95,7 +102,7 @@ def indexar() -> None:
 
     Arquivos gerados:
         kb_index/vetores.npy  -> matriz (n_trechos, dim) com embeddings normalizados
-        kb_index/meta.json    -> lista de trechos na mesma ordem das linhas da matriz
+        kb_index/meta.json    -> {"modelo": ..., "trechos": [...]}, trechos na mesma ordem das linhas da matriz
     """
     import numpy as np
 
@@ -103,13 +110,17 @@ def indexar() -> None:
     if not ts:
         raise FileNotFoundError(f"Nenhum quantum_*.md em {config.DATASET_DIR}. Rode antes: python baixar_kb.py")
 
-    # O título entra no embedding porque costuma resumir a pergunta que a seção responde.
-    textos = [f"passage: {t['titulo']}\n{t['texto']}" for t in ts]
+    # O título entra no embedding porque costuma resumir a pergunta que a seção responde. "Título. texto"
+    # separou melhor as perguntas com e sem resposta do que título e texto em linhas separadas.
+    textos = [f"passage: {t['titulo']}. {t['texto']}" for t in ts]
     vetores = _modelo().encode(textos, normalize_embeddings=True)
 
     config.KB_INDEX_DIR.mkdir(exist_ok=True)
     np.save(VETORES_PATH, vetores)
-    META_PATH.write_text(json.dumps(ts, ensure_ascii=False, indent=2), encoding="utf-8")
+    META_PATH.write_text(
+        json.dumps({"modelo": config.EMBEDDING_MODEL, "trechos": ts}, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
     _indice.cache_clear()
 
 
@@ -146,7 +157,7 @@ def _cli() -> int:
                 print(f"{pos}. {marca}{t['score']:.3f}  {t['doc']} · {t['secao']}")
                 print(f"   {t['texto'][:160].strip()}...")
             print(f"\n(limiar atual: {config.KB_LIMIAR:.2f})")
-    except FileNotFoundError as erro:
+    except (FileNotFoundError, RuntimeError) as erro:
         print(f"{erro}")
         return 1
     return 0
