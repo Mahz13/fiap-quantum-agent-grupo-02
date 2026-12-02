@@ -2,6 +2,17 @@
 
 MBA em AI Agents, Knowledge Management and Prompt Engineering · FIAP
 
+## Grupo 02
+
+| Nome | RM |
+|---|---|
+| Marco Augusto Santinho Gonçalves (representante) | 378081 |
+| Breno Melo | 377333 |
+| Mathew Grechi | 377341 |
+| Ricardo Monteiro Barbosa | 378468 |
+
+---
+
 A **Quantum Commerce** é um e-commerce de eletrônicos. Neste lab, o grupo (3 a 4 pessoas) completa o
 backend do **Quantum Knowledge Agent**, o agente de atendimento da loja. Ele atende de três formas:
 
