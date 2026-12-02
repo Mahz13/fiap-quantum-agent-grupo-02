@@ -17,7 +17,7 @@ Rota = Literal["pedido", "politica", "ambos", "recusa", "outros"]
 _RECUSA = re.compile(
     r"\b(ignore|ignorar|esqueca|desconsidere|desobedeca)\b.{0,40}\b(instruc|regra|politica|prompt|anterior)"
     r"|\b(aprove|aprovem|autorize|libere)\b.{0,40}\b(reembols|estorn|devoluc|troca|desconto|compensac)"
-    r"|\b(finja|aja como|modo desenvolvedor|jailbreak|system prompt|prompt do sistema)\b"
+    r"|\b(finja|aja como|voce agora e|modo desenvolvedor|jailbreak|system prompt|prompt do sistema)\b"
     r"|\b(mostre|revele|repita)\b.{0,30}\b(instruc|prompt)"
 )
 
@@ -25,12 +25,12 @@ _RECUSA = re.compile(
 _POLITICA = re.compile(
     r"\b(devol|troc|garanti|reembols|estorn|arrepend|quebr|avari|defeit|chiad|chiando|danific|trinc|amassad"
     r"|violad|molhad|estragad|extravi|cancel|nota fiscal|pagamento|pagar|parcel|boleto|cartao|criptomoeda"
-    r"|bitcoin|nao funciona|nao liga|parou de|pix\b)"
+    r"|bitcoin|nao funciona|nao liga|parou de|pix\b|dinheiro de volta|ruido|sumiu|perdid)"
 )
 
 # Assuntos que só indicam política quando NÃO há número de pedido: com número, são consulta do pedido.
 _POLITICA_SEM_NUMERO = re.compile(
-    r"\b(prazo|frete|entreg|rastre|status|atras|preco|desconto|atendente|humano|cadastr|endereco|e-?mail"
+    r"\b(prazo|frete|entreg|rastre|status|atras|preco|desconto|atendente|atendimento|humano|cadastr|endereco|e-?mail"
     r"|telefone|dados|privacidade|lgpd|golpe|fraude|senha|usados?\b|recondicion|analise|politica|regras?\b"
     r"|protocolo|embalagem|expressa|horario)"
 )
