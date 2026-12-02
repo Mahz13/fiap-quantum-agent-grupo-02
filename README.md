@@ -11,6 +11,10 @@ MBA em AI Agents, Knowledge Management and Prompt Engineering · FIAP
 | Mathew Grechi | 377341 |
 | Ricardo Monteiro Barbosa | 378468 |
 
+**Entrega (pull request):** https://github.com/ivanlinscosta/fiap-prompt-engineering-lab/pull/1
+
+**Repositório do grupo:** https://github.com/Mahz13/fiap-quantum-agent-grupo-02
+
 ---
 
 A **Quantum Commerce** é um e-commerce de eletrônicos. Neste lab, o grupo (3 a 4 pessoas) completa o
